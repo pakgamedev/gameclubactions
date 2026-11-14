@@ -43,7 +43,8 @@ def scrape_itch_game(url)
     header_image: header_image,
     library_logo: "", # Itch doesn't have a standard 'library logo' size, using header
     icon_image: icon_url,
-    doc_id: doc_id
+    doc_id: doc_id,
+    votes: 0,
   }
 rescue => e
   puts "Error scraping #{url}: #{e.message}"

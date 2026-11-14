@@ -49,6 +49,7 @@ def scrape_steam_game(url)
     icon_image: icon_image,
     header_image: header_image,
     library_logo: library_logo,
+    votes: 0,
   }
 rescue => e
   puts "Error scraping #{url}: #{e.message}"

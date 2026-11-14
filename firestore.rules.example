@@ -1,0 +1,29 @@
+// Example rules for Game Dev Club public board + queue upvotes.
+// Apply in Firebase console (or deploy via Firebase CLI) for project pakgamedev-com.
+// Adjust APP_ID match if you use a different web app id.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/public/data/games/{gameId} {
+      allow read: if true;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && request.resource.data.votes is number
+        && request.resource.data.votes >= 0;
+
+      match /votes/{uid} {
+        allow read: if true;
+        allow create, delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    match /artifacts/{appId}/public/data/current/{docId} {
+      allow read: if true;
+    }
+
+    match /artifacts/{appId}/public/data/past/{docId} {
+      allow read: if true;
+    }
+  }
+}

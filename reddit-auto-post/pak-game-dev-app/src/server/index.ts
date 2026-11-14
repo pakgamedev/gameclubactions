@@ -8,67 +8,98 @@ app.use(express.json());
 
 const router = express.Router();
 
-// This endpoint is invoked by the scheduler according to the cron config
+type WeeklyPostJson = {
+  title: string;
+  body: string;
+  header_image?: string;
+  club_url?: string;
+  discord_thread_url?: string;
+  game_url?: string;
+  game_name?: string;
+};
+
+const POST_JSON_URL =
+  'https://pakgamedev.com/gameclubactions/reddit-auto-post/post.json';
+
+async function fetchWeeklyPayload(): Promise<WeeklyPostJson> {
+  const response = await fetch(POST_JSON_URL);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+  const data = (await response.json()) as WeeklyPostJson;
+  if (!data.title || !data.body) {
+    throw new Error('JSON must contain "title" and "body" fields');
+  }
+  return data;
+}
+
+function enrichBody(data: WeeklyPostJson): string {
+  const lines = [data.body.trim()];
+  if (data.club_url && !data.body.includes(data.club_url)) {
+    lines.push('', `Club board: ${data.club_url}`);
+  }
+  if (data.discord_thread_url) {
+    lines.push(`This week's Discord thread: ${data.discord_thread_url}`);
+  }
+  lines.push(
+    '',
+    'Discussion happens on Discord — Reddit comments are welcome as a gateway, then join the week's thread.'
+  );
+  return lines.join('\n');
+}
+
+async function submitWeeklyPost() {
+  const { subredditName } = context;
+  if (!subredditName) {
+    throw new Error('subredditName is required');
+  }
+
+  const data = await fetchWeeklyPayload();
+  const text = enrichBody(data);
+
+  await reddit.submitCustomPost({
+    subredditName,
+    title: data.title,
+    entry: 'default',
+    userGeneratedContent: {
+      text,
+    },
+  });
+}
+
+// Scheduler: Monday after Discord pick (post.json must already be updated)
 router.post('/internal/scheduler/weekly-game', async (_req, res) => {
   try {
-    const { subredditName } = context;
-    if (!subredditName) {
-      res.status(400).json({ status: 'error', message: 'subredditName is required' });
-      return;
-    }
-
-    // Replace with your actual raw GitHub URL
-    const response = await fetch(
-      'https://pakgamedev.com/gameclubactions/reddit-auto-post/post.json'
-    );
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const data = await response.json() as { title: string; body: string };
-
-    if (!data.title || !data.body) {
-      throw new Error('JSON must contain "title" and "body" fields');
-    }
-
-    await reddit.submitCustomPost({
-      subredditName,
-      title: data.title,
-      entry: 'default',
-      userGeneratedContent: {
-        text: data.body,
-      },
-    });
-
-    res.status(200).json({ status: 'ok', message: 'Post submitted from GitHub JSON' });
+    await submitWeeklyPost();
+    res.status(200).json({ status: 'ok', message: 'Weekly club post submitted' });
   } catch (error) {
-    console.error('Scheduler GitHub post error:', error);
-    res.status(500).json({ status: 'error', message: 'Failed to create post' });
+    console.error('Scheduler weekly-game error:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Failed to create post',
+    });
   }
 });
 
-// Menu endpoint to trigger the scheduled task manually
 router.post(
   '/internal/menu/weekly-game',
   async (_req, res: Response<UIResponse>) => {
     try {
-      const runAt = new Date(); // run immediately
-
+      const runAt = new Date();
       await scheduler.runJob({
         id: `manual-github-post-${Date.now()}`,
-        name: 'weekly-game', // must match the task name in devvit.json
+        name: 'weekly-game',
         data: {},
         runAt,
       });
-
       res.json({
         showToast: {
-          text: 'Scheduled GitHub post task to run now',
+          text: 'Scheduled weekly club post to run now',
           appearance: 'success',
         },
       });
     } catch (error) {
-      console.error('Error scheduling manual GitHub task:', error);
+      console.error('Error scheduling manual weekly-game task:', error);
       res.json({
         showToast: {
           text: 'Failed to schedule task',
@@ -79,7 +110,6 @@ router.post(
   }
 );
 
-
 export async function createPost() {
   const { subredditName } = context;
   if (!subredditName) throw new Error('subredditName is required');
@@ -87,16 +117,25 @@ export async function createPost() {
   await reddit.submitCustomPost({
     subredditName,
     title: 'Welcome To Pak Game Dev!',
-    entry: 'default', // must match devvit.json post.entrypoints key
+    entry: 'default',
     postData: {},
   });
 }
 
-// Menu endpoint to trigger the scheduled task manually
 router.post(
   '/internal/menu/create-post',
   async (_req, res: Response<UIResponse>) => {
-    createPost();
+    try {
+      await createPost();
+      res.json({
+        showToast: { text: 'Post created', appearance: 'success' },
+      });
+    } catch (error) {
+      console.error('create-post error:', error);
+      res.json({
+        showToast: { text: 'Failed to create post', appearance: 'neutral' },
+      });
+    }
   }
 );
 
