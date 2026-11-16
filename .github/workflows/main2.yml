@@ -63,10 +63,5 @@ jobs:
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: 'chore: weekly club outreach package'
-          file_pattern: |
-            reddit-auto-post/post.json
-            outreach/weekly.md
-            outreach/bluesky.json
-            outreach/linkedin.json
-            outreach/weekly-cover.png
-            .github/workflows/current_thread_id
+          # Must be a single line, space-separated: the action only reads the first line.
+          file_pattern: 'reddit-auto-post/post.json outreach/weekly.md outreach/bluesky.json outreach/linkedin.json outreach/weekly-cover.png .github/workflows/current_thread_id'
