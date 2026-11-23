@@ -47,8 +47,7 @@ async function run() {
     const fallbackPath = path.join(
       __dirname,
       '..',
-      '.github',
-      'workflows',
+      'outreach',
       'current_thread_id'
     );
     if (fs.existsSync(fallbackPath)) {

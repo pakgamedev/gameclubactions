@@ -290,8 +290,12 @@ async function run() {
             `Pick the next game: ${CLUB_URL}`
         );
 
+        // Keep outside .github/workflows: Actions tokens cannot push workflow-path files
+        // without the workflows permission.
+        const outreachDir = path.join(repoRoot(), 'outreach');
+        fs.mkdirSync(outreachDir, { recursive: true });
         fs.writeFileSync(
-          path.join(repoRoot(), '.github', 'workflows', 'current_thread_id'),
+          path.join(outreachDir, 'current_thread_id'),
           thread.id,
           'utf8'
         );
