@@ -197,7 +197,7 @@
         <div class="row" id="openers"></div>
 
         <p class="hint">
-          Paste channels: copy caption, download cover, open the site, attach cover, paste.
+          Download the cover when you need it. Composer buttons only open the site (and copy the caption for LinkedIn / Instagram).
           Reddit: open submit, then use the Greasemonkey <strong>Weekly Game Post</strong> button.
         </p>
       </section>
@@ -248,17 +248,16 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    function addOpener(label, url, { prep = false } = {}) {
+    function addOpener(label, url, { copyCaption = false } = {}) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.classList.add('secondary');
       btn.textContent = label;
       btn.addEventListener('click', async () => {
-        if (prep) {
+        if (copyCaption) {
           await copyText(state.caption);
-          downloadCover();
           openUrl(url);
-          toast('Caption copied. Cover download started. Composer opened.');
+          toast('Caption copied. Composer opened.');
           return;
         }
         openUrl(url);
@@ -315,8 +314,8 @@
         };
 
         $('openers').innerHTML = '';
-        addOpener('LinkedIn', state.config.linkedinComposeUrl, { prep: true });
-        addOpener('Instagram', state.config.instagramUrl, { prep: true });
+        addOpener('LinkedIn', state.config.linkedinComposeUrl, { copyCaption: true });
+        addOpener('Instagram', state.config.instagramUrl, { copyCaption: true });
         addOpener('Reddit IMAGE', state.config.redditSubmitUrl);
 
         $('kit').hidden = false;
